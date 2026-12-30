@@ -11,8 +11,8 @@ U8G2_FOR_ADAFRUIT_GFX u8g2;
 uint16_t colorFront = GxEPD_BLACK;
 uint16_t colorBack = GxEPD_WHITE;
 
-int refreshLimit = 20;
-int refreshTime = 5000;
+int refreshLimit = 10;
+int refreshTime = 3000;
 
 static TaskHandle_t taskHandleDisplay = NULL;
 QueueHandle_t queueDisplay;
@@ -26,26 +26,8 @@ void taskDisplay(void *param) {
         char msg[16];
         if(xQueueReceive(queueDisplay, (void*)&msg, 0) == pdTRUE) {
             
-            // menu full screen
-            if(strncmp(msg, "MENU:FULL", 9) == 0) {
-                // Serial.println(menuNodeCurrent->title.size());
-                display.setFullWindow();
-                display.firstPage();
-                do {
-                    display.fillScreen(colorBack);
-
-                    for(int i = 0; i < menuVisibleNodes.size(); i++) {
-                        menuNode* current = menuVisibleNodes.at(i);
-                        u8g2.drawUTF8(16, 32+ i*24, current->title.data());
-                        if(i == menuFocusedIndex) {
-                            u8g2.drawUTF8(0, 32+i*24, ">");
-                        }
-                    }          
-                } while(display.nextPage());
-
-                refreshCounter = 0;
-                refreshTick = xTaskGetTickCount();
-            } else if(strncmp(msg, "MENU:PARTIAL", 13) == 0) {
+            
+            if(strncmp(msg, "MENU:PARTIAL", 13) == 0) {
                 // Serial.println(menuNodeCurrent->title.size());
                 display.setPartialWindow(0, 0, display.width(), display.height());
                 display.firstPage();
@@ -56,10 +38,10 @@ void taskDisplay(void *param) {
                     for(int i = 0; i < menuVisibleNodes.size(); i++) {
                         menuNode* current = menuVisibleNodes.at(i);
                         if(current->type == menuSong) {
-                            display.drawXBitmap(20, 32+ i*24 -12, bitmap::song, 16, 16, colorFront);
+                            display.drawXBitmap(20, 32+ i*24 -13, bitmap::song, 16, 16, colorFront);
                             u8g2.drawUTF8(16 + 16 + 8, 32+ i*24, current->title.data());
                         } else if(current->type == menuButton) {
-                            display.drawXBitmap(20, 32+ i*24 -12, bitmap::folder, 16, 16, colorFront);
+                            display.drawXBitmap(20, 32+ i*24 -13, bitmap::folder, 16, 16, colorFront);
                             u8g2.drawUTF8(16 + 16 + 8, 32+ i*24, current->title.data());
                         }else {
                             u8g2.drawUTF8(16, 32+ i*24, current->title.data());
@@ -76,24 +58,13 @@ void taskDisplay(void *param) {
                 refreshTick = xTaskGetTickCount();
             } else if(strncmp(msg, "MENU:CURSOR", 12) == 0) {
                 // Serial.println(menuNodeCurrent->title.size());
-                display.setPartialWindow(0, 0, 32, display.height());
+                display.setPartialWindow(0, 0, 16, display.height());
                 display.firstPage();
                 do {
                     display.fillScreen(colorBack);
                     
 
                     for(int i = 0; i < menuVisibleNodes.size(); i++) {
-                        menuNode* current = menuVisibleNodes.at(i);
-                        if(current->type == menuSong) {
-                            display.drawXBitmap(20, 32+ i*24 -12, bitmap::song, 16, 16, colorFront);
-                            u8g2.drawUTF8(16 + 16 + 8, 32+ i*24, current->title.data());
-                        } else if(current->type == menuButton) {
-                            display.drawXBitmap(20, 32+ i*24 -12, bitmap::folder, 16, 16, colorFront);
-                            u8g2.drawUTF8(16 + 16 + 8, 32+ i*24, current->title.data());
-                        }else {
-                            u8g2.drawUTF8(16, 32+ i*24, current->title.data());
-                        }
-
                         if(i == menuFocusedIndex) {
                             u8g2.drawUTF8(8, 32+i*24, ">");
                         }
@@ -102,17 +73,6 @@ void taskDisplay(void *param) {
                 } while(display.nextPage());
 
                 refreshCounter++;
-                refreshTick = xTaskGetTickCount();
-            } else if(strncmp(msg, "CONTROL:FULL", 13) == 0) {
-                display.setFullWindow();
-                display.firstPage();
-                do {
-                    display.fillScreen(colorBack);
-                    display.drawXBitmap(40, 300, bitmap::control, 160, 64, colorFront);     
-                    display.drawRect(controlFocusedPosition[controlFocusedIndex][0], controlFocusedPosition[controlFocusedIndex][1], 32, 32, colorFront);
-                } while(display.nextPage());
-
-                refreshCounter = 0;
                 refreshTick = xTaskGetTickCount();
             } else if(strncmp(msg, "CONTROL:PARTIAL", 16) == 0) {
                 display.setPartialWindow(0, 0, display.width(), display.height());
@@ -127,7 +87,8 @@ void taskDisplay(void *param) {
                 refreshTick = xTaskGetTickCount();
             }
         } else {
-            if(refreshCounter >= refreshLimit && xTaskGetTickCount() > refreshTick + refreshTime) {
+            if((refreshCounter >= refreshLimit && xTaskGetTickCount() > refreshTick + refreshTime) || (refreshCounter > 0 && xTaskGetTickCount() > refreshTick + refreshTime * 10)) {
+                // short refresh if over limit OR long refresh after long time
                 display.setFullWindow();
                 display.refresh();
                 

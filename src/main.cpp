@@ -220,7 +220,7 @@ void taskInput(void* param) {
 						menuNodePage++;
 						menuFocusedIndex = 0;
 						setVisibleNodes();
-						char msg[16] = "MENU:FULL";
+						char msg[16] = "MENU:PARTIAL";
 						xQueueSend(queueDisplay, msg, 0);
 					} else if(menuVisibleNodes.at(menuFocusedIndex) == &menuNodeTop) {
 						menuNodePage--;
