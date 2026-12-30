@@ -20,6 +20,7 @@ QueueHandle_t queueDisplay;
 void taskDisplay(void *param) {
     uint8_t refreshCounter = 0;
     TickType_t refreshTick = 0;
+    std::vector<char> textBuffer;
 
     while(1) {
         char msg[16];
@@ -50,12 +51,22 @@ void taskDisplay(void *param) {
                 display.firstPage();
                 do {
                     display.fillScreen(colorBack);
+                    
 
                     for(int i = 0; i < menuVisibleNodes.size(); i++) {
                         menuNode* current = menuVisibleNodes.at(i);
-                        u8g2.drawUTF8(16, 32+ i*24, current->title.data());
+                        if(current->type == menuSong) {
+                            display.drawXBitmap(20, 32+ i*24 -12, bitmap::song, 16, 16, colorFront);
+                            u8g2.drawUTF8(16 + 16 + 8, 32+ i*24, current->title.data());
+                        } else if(current->type == menuButton) {
+                            display.drawXBitmap(20, 32+ i*24 -12, bitmap::folder, 16, 16, colorFront);
+                            u8g2.drawUTF8(16 + 16 + 8, 32+ i*24, current->title.data());
+                        }else {
+                            u8g2.drawUTF8(16, 32+ i*24, current->title.data());
+                        }
+
                         if(i == menuFocusedIndex) {
-                            u8g2.drawUTF8(0, 32+i*24, ">");
+                            u8g2.drawUTF8(8, 32+i*24, ">");
                         }
                     }
                     
