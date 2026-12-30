@@ -22,6 +22,8 @@ uint8_t displayScreen = 0; // 0 == menu, 1 == control
 
 menuNode root = menuNode("root");
 menuNode lib = menuNode("library");
+menuNode settings = menuNode("settings");
+menuNode bluetooth = menuNode("bluetooth");
 menuNode* menuNodeCurrent = &root;
 
 menuNode menuNodeTop = menuNode("↑");
@@ -48,8 +50,6 @@ int controlPosition[2] = {40, 300};
 };
 
 std::vector<menuNode*> menuVisibleNodes(16);
-
-std::vector<std::string> libraryPaths;
 
 void setVisibleNodes() {
 	menuNode* top = menuNodeCurrent->child;
@@ -110,7 +110,7 @@ void libraryScan(const std::string path, int depth = 0, menuNode* node = &lib) {
 					song->setPath(next.path());
 					node->addChild(song);
 					
-                    // libraryPaths.push_back(next.path());
+                    libraryPaths.push_back(next.path());
                     Serial.println(next.path());
                 }
             }
@@ -121,6 +121,21 @@ void libraryScan(const std::string path, int depth = 0, menuNode* node = &lib) {
     }
     dir.close();
 }
+
+// bool listSSID(const char* ssid, esp_bd_addr_t address, int rssi){
+//    Serial.print("available SSID: ");
+//    Serial.println(ssid);
+   
+// 	menuNode* next = bluetooth.child;
+// 	while(next != nullptr) {
+// 		if(next.)
+// 		next = next->next;
+// 	}
+
+
+
+//    return false;
+// }
 
 void taskInput(void* param) {
 	TickType_t buttonOneDownTick = 0;
@@ -159,13 +174,16 @@ void taskInput(void* param) {
 				Serial.print("button 1 pressed, held for "); Serial.println(pdTICKS_TO_MS(heldTicks));
 				
 				if(heldTicks < 1000) {
-					if(menuNodeCurrent->parent) {
-						menuNodeCurrent = menuNodeCurrent->parent;
-						menuFocusedIndex = 0;
-						setVisibleNodes();
-						char msg[16] = "MENU:PARTIAL";
-						xQueueSend(queueDisplay, msg, 0);
+					if(displayScreen == 0) {
+						if(menuNodeCurrent->parent) {
+							menuNodeCurrent = menuNodeCurrent->parent;
+							menuFocusedIndex = 0;
+							setVisibleNodes();
+							char msg[16] = "MENU:PARTIAL";
+							xQueueSend(queueDisplay, msg, 0);
+						}
 					}
+
 				} else {
 					Serial.println("switch screens");
 					displayScreen = !displayScreen;
@@ -228,22 +246,22 @@ void taskInput(void* param) {
 						playing = !playing;
 					} else if(controlFocusedIndex == 3) {
 						//volume up
-						int newVolume = a2dp_source.get_volume() + 8;
+						int newVolume = a2dpSource.get_volume() + 8;
 						if(newVolume > 127) {
-							a2dp_source.set_volume(127);
+							a2dpSource.set_volume(127);
 						} else {
-							a2dp_source.set_volume(newVolume);
+							a2dpSource.set_volume(newVolume);
 						}
-						Serial.println(a2dp_source.get_volume());
+						Serial.println(a2dpSource.get_volume());
 					} else if(controlFocusedIndex == 4) {
 						//volume down
-						int newVolume = a2dp_source.get_volume() - 8;
+						int newVolume = a2dpSource.get_volume() - 8;
 						if(newVolume < 0) {
-							a2dp_source.set_volume(0);
+							a2dpSource.set_volume(0);
 						} else {
-							a2dp_source.set_volume(newVolume);
+							a2dpSource.set_volume(newVolume);
 						}
-						Serial.println(a2dp_source.get_volume());
+						Serial.println(a2dpSource.get_volume());
 					}
 				}
 				
@@ -313,7 +331,7 @@ void taskInput(void* param) {
         if(xTaskGetTickCount() >= displaySendTick + displaySendDelay && rotaryTick > displaySendTick) {
 			switch(displayScreen) {
 				case 0: {
-					char msg[16] = "MENU:PARTIAL";
+					char msg[16] = "MENU:CURSOR";
 					xQueueSend(queueDisplay, msg, 0);
 					break;
 				}
@@ -354,13 +372,18 @@ void setup() {
 	pinMode(buttonTwoPin, INPUT);
 	pinMode(rotaryAPin, INPUT_PULLUP);
 	pinMode(rotaryBPin, INPUT_PULLUP);
-    xTaskCreatePinnedToCore(taskInput, "taskInput", 1024*3, NULL, 12, &taskHandleInput, 0);
+    xTaskCreatePinnedToCore(taskInput, "taskInput", 1024*3, NULL, 15, &taskHandleInput, 0);
 
 	//menu nodes and library
     root.addChild(&lib);
     root.addChild("playlists");
-    root.addChild("settings");
+    root.addChild(&settings);
+	bluetooth.type = menuBluetooth;
+	settings.addChild(&bluetooth);
+
 	libraryScan("/lib");
+	// a2dpSource.set_ssid_callback(listSSID);
+	// a2dpSource.start();
 
 	setVisibleNodes();
 
