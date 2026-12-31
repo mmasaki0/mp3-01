@@ -12,7 +12,7 @@ uint16_t colorFront = GxEPD_BLACK;
 uint16_t colorBack = GxEPD_WHITE;
 
 int refreshLimit = 10;
-int refreshTime = 3000;
+int refreshTime = 5000;
 
 static TaskHandle_t taskHandleDisplay = NULL;
 QueueHandle_t queueDisplay;
@@ -40,11 +40,11 @@ void taskDisplay(void *param) {
                         if(current->type == menuSong) {
                             display.drawXBitmap(20, 32+ i*24 -13, bitmap::song, 16, 16, colorFront);
                             u8g2.drawUTF8(16 + 16 + 8, 32+ i*24, current->title.data());
-                        } else if(current->type == menuButton) {
+                        } else if(current->type == menuFolder) {
                             display.drawXBitmap(20, 32+ i*24 -13, bitmap::folder, 16, 16, colorFront);
                             u8g2.drawUTF8(16 + 16 + 8, 32+ i*24, current->title.data());
                         }else {
-                            u8g2.drawUTF8(16, 32+ i*24, current->title.data());
+                            u8g2.drawUTF8(16 + 8, 32+ i*24, current->title.data());
                         }
 
                         if(i == menuFocusedIndex) {

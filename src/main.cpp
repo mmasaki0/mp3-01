@@ -5,6 +5,8 @@
 #include <AudioTools.h>
 #include <AudioTools/Concurrency/RTOS.h>
 
+#include <array>
+
 #include "main.h"
 #include "display.h"
 #include "player.h"
@@ -24,10 +26,13 @@ menuNode root = menuNode("root");
 menuNode lib = menuNode("library");
 menuNode settings = menuNode("settings");
 menuNode bluetooth = menuNode("bluetooth");
+menuNode test = menuNode("test");
 menuNode* menuNodeCurrent = &root;
 
 menuNode menuNodeTop = menuNode("↑");
 menuNode menuNodeBottom = menuNode("↓");
+
+std::vector<std::array<int, 2>> menuHistory; // page num, focused index
 
 
 uint8_t menuFocusedIndex = 0;
@@ -177,7 +182,9 @@ void taskInput(void* param) {
 					if(displayScreen == 0) {
 						if(menuNodeCurrent->parent) {
 							menuNodeCurrent = menuNodeCurrent->parent;
-							menuFocusedIndex = 0;
+							menuNodePage = menuHistory.back()[0];
+							menuFocusedIndex = menuHistory.back()[1];
+							menuHistory.pop_back();
 							setVisibleNodes();
 							char msg[16] = "MENU:PARTIAL";
 							xQueueSend(queueDisplay, msg, 0);
@@ -217,18 +224,22 @@ void taskInput(void* param) {
 				if(displayScreen == 0) {
 					//menu
 					if(menuVisibleNodes.at(menuFocusedIndex) == &menuNodeBottom) {
+						// down button at bottom
 						menuNodePage++;
 						menuFocusedIndex = 0;
 						setVisibleNodes();
 						char msg[16] = "MENU:PARTIAL";
 						xQueueSend(queueDisplay, msg, 0);
 					} else if(menuVisibleNodes.at(menuFocusedIndex) == &menuNodeTop) {
+						// up button at top
 						menuNodePage--;
 						menuFocusedIndex = 0;
 						setVisibleNodes();
 						char msg[16] = "MENU:PARTIAL";
 						xQueueSend(queueDisplay, msg, 0);
-					} else if(menuVisibleNodes.at(menuFocusedIndex)->type == menuButton && menuVisibleNodes.at(menuFocusedIndex)->child){
+					} else if(menuVisibleNodes.at(menuFocusedIndex)->type == menuFolder && menuVisibleNodes.at(menuFocusedIndex)->child){
+						// down one depth
+						menuHistory.push_back({menuNodePage, menuFocusedIndex});
 						menuNodeCurrent = menuVisibleNodes.at(menuFocusedIndex);
 						menuFocusedIndex = 0;
 						setVisibleNodes();
@@ -380,6 +391,32 @@ void setup() {
     root.addChild(&settings);
 	bluetooth.type = menuBluetooth;
 	settings.addChild(&bluetooth);
+
+	menuNodeTop.type = menuButton;
+	menuNodeBottom.type = menuButton;
+
+	// root.addChild(&test);
+	test.addChild("item 1");
+	test.addChild("item 2");
+	test.addChild("item 3");
+	test.addChild("item 4");
+	test.addChild("item 5");
+	test.addChild("item 6");
+	test.addChild("item 7");
+	test.addChild("item 8");
+	test.addChild("item 9");
+	test.addChild("item 10");
+	test.addChild("item 11");
+	test.addChild("item 12");
+	test.addChild("item 13");
+	test.addChild("item 14");
+	test.addChild("item 15");
+	test.addChild("item 16");
+	test.addChild("item 17");
+	test.addChild("item 18");
+	test.addChild("item 19");
+	test.addChild("item 20");
+
 
 	libraryScan("/lib");
 	// a2dpSource.set_ssid_callback(listSSID);
