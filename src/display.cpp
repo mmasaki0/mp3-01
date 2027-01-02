@@ -38,17 +38,23 @@ void taskDisplay(void *param) {
                     for(int i = 0; i < menuVisibleNodes.size(); i++) {
                         menuNode* current = menuVisibleNodes.at(i);
                         if(current->type == menuSong) {
-                            display.drawXBitmap(20, 32+ i*24 -13, bitmap::song, 16, 16, colorFront);
-                            u8g2.drawUTF8(16 + 16 + 8, 32+ i*24, current->title.data());
+                            display.drawXBitmap(16, 32+ i*24 -13, bitmap::song, 16, 16, colorFront);
+                            u8g2.drawUTF8(16 + 16 + 4, 32+ i*24, current->title.data());
+                        } else if(current == &settings) {
+                            display.drawXBitmap(16, 32+ i*24 -13, bitmap::settings, 16, 16, colorFront);
+                            u8g2.drawUTF8(16 + 16 + 4, 32+ i*24, current->title.data());
+                        } else if(current == &bluetooth || current->type == menuA2DP) {
+                            display.drawXBitmap(16, 32+ i*24 -13, bitmap::bluetooth, 16, 16, colorFront);
+                            u8g2.drawUTF8(16 + 16 + 4, 32+ i*24, current->title.data());
                         } else if(current->type == menuFolder) {
-                            display.drawXBitmap(20, 32+ i*24 -13, bitmap::folder, 16, 16, colorFront);
-                            u8g2.drawUTF8(16 + 16 + 8, 32+ i*24, current->title.data());
-                        }else {
+                            display.drawXBitmap(16, 32+ i*24 -13, bitmap::folder, 16, 16, colorFront);
+                            u8g2.drawUTF8(16 + 16 + 4, 32+ i*24, current->title.data());
+                        } else {
                             u8g2.drawUTF8(16 + 8, 32+ i*24, current->title.data());
                         }
 
                         if(i == menuFocusedIndex) {
-                            u8g2.drawUTF8(8, 32+i*24, ">");
+                            u8g2.drawUTF8(4, 32+i*24, ">");
                         }
                     }
                     
@@ -66,7 +72,7 @@ void taskDisplay(void *param) {
 
                     for(int i = 0; i < menuVisibleNodes.size(); i++) {
                         if(i == menuFocusedIndex) {
-                            u8g2.drawUTF8(8, 32+i*24, ">");
+                            u8g2.drawUTF8(4, 32+i*24, ">");
                         }
                     }
                     
@@ -81,6 +87,16 @@ void taskDisplay(void *param) {
                     display.fillScreen(colorBack);
                     display.drawXBitmap(40, 300, bitmap::control, 160, 64, colorFront);     
                     display.drawRect(controlFocusedPosition[controlFocusedIndex][0], controlFocusedPosition[controlFocusedIndex][1], 32, 32, colorFront);
+                } while(display.nextPage());
+
+                refreshCounter++;
+                refreshTick = xTaskGetTickCount();
+            } else if(strncmp(msg, "STATUS:LIB", 10) == 0) {
+                display.setPartialWindow(0, 0, display.width(), display.height());
+                display.firstPage();
+                do {
+                    display.fillScreen(colorBack);
+                    u8g2.drawUTF8((display.width() - u8g2.getUTF8Width("loading library...")) / 2, display.height() / 2, "loading library...");
                 } while(display.nextPage());
 
                 refreshCounter++;

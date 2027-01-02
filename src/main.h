@@ -7,18 +7,21 @@
 
 typedef enum {
     menuButton,
-    menuSong
+    menuFolder,
+    menuSong,
+    menuA2DP,
 } menuNodeType;
 
 struct menuNode {
-    menuNodeType type = menuButton;
-    std::vector<char> path = {'\0'};
+    menuNodeType type = menuFolder;
+
+    std::vector<std::vector<char>> data;
+
     menuNode* parent = nullptr;
     menuNode* child = nullptr;
     menuNode* previous = nullptr;
     menuNode* next = nullptr;
     std::vector<char> title = {'\0'};
-    void (*action)() = nullptr;
 
     void addChild(const char* t) {
         menuNode* newChild = new menuNode(t);
@@ -62,14 +65,9 @@ struct menuNode {
 
     void setPath(const char* p) {
         type = menuSong;
-        path.assign(p, p + strlen(p));
-        path.push_back('\0');
-    }
-
-    char* getPath() {
-        if(type == menuSong) {
-            return path.data();
-        }
+        data.resize(1);
+        data[0].assign(p, p + strlen(p));
+        data[0].push_back('\0');
     }
 
     menuNode(const char* t) {
@@ -88,6 +86,9 @@ struct menuNode {
 
 extern std::vector<menuNode*> menuVisibleNodes;
 extern uint8_t menuFocusedIndex;
+
+extern menuNode settings;
+extern menuNode bluetooth;
 
 extern int controlFocusedPosition[9][2];
 extern int controlFocusedIndex;

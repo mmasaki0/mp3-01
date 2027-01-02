@@ -6,9 +6,12 @@
 #include "AudioTools/CoreAudio/ResampleStream.h"
 #include "esp_avrc_api.h"
 
+#include "main.h"
 
+#include <vector>
 
 File playingFile;
+std::vector<std::string> libraryPaths;
 
 Pipeline pipeline;
 const int bufferProcessedSize = 1024 * 16;
@@ -19,7 +22,7 @@ MP3DecoderHelix helix;
 EncodedAudioStream decoder(&helix);
 ResampleStream resampler;
 VolumeStream volume;
-BluetoothA2DPSource a2dp_source;
+BluetoothA2DPSource a2dpSource;
 StreamCopy copySongToPipeline(pipeline, playingFile, 1024*6);
 
 static TaskHandle_t taskHandleAudio = NULL;
@@ -45,6 +48,8 @@ int32_t a2dpAudioCallback(uint8_t* data, int32_t size) {
     return(size);
 }
 
+
+
 void setupPipeline() {
     auto rcfg = resampler.defaultConfig();
     rcfg.to_sample_rate = 44100;
@@ -61,19 +66,40 @@ void setupPipeline() {
     pipeline.begin();
 }
 
-void setupA2DP() {
-    // a2dp_source.set_auto_reconnect(true);
-    a2dp_source.set_volume(64);
-    a2dp_source.set_data_callback(a2dpAudioCallback);
-    // a2dp_source.set_avrc_passthru_command_callback(avrcCallback);
-        
-    // a2dp_source.start("hachiware - Find My");
-    a2dp_source.start("SRS-X11");
+void test() {
 
-    while(!a2dp_source.is_connected()) {
-        Serial.print(".");
-        delay(1000);
+}
+
+void setupA2DP() {
+    a2dpSource.set_auto_reconnect(true, 1);
+    a2dpSource.set_volume(64);
+    a2dpSource.set_data_callback(a2dpAudioCallback);
+    
+    // a2dpSource.set_avrc_passthru_command_callback(avrcCallback);
+        
+    a2dpSource.start();
+    // a2dpSource.start("SRS-X11");
+    // a2dpSource.start("hachiware - Find My");
+
+    // while(!a2dpSource.is_connected()) {
+    //     Serial.print(".");
+    //     delay(1000);
+    // }
+}
+
+void parseMetadata() {
+    // playingFile.seek(0);
+
+    //id3v2
+    char header[10];
+    playingFile.readBytes(header, 10);
+
+    if(memcmp(header, "ID3", 3) != 0) {
+        return;
     }
+    int id3v2size = (header[6] << 21) | (header[7] << 14) | (header[8] << 7) | header[9];
+    Serial.println(id3v2size);
+    playingFile.seek(id3v2size);
 }
 
 // takes new path, reopen if mutex is available
@@ -87,10 +113,11 @@ void changePlayingFile(const std::string& path) {
             pipeline.end();
             bufferProcessed.reset();
             
-
+            playingFile = SD.open(path.c_str());
+            parseMetadata();
 
             setupPipeline();
-            playingFile = SD.open(path.c_str());
+            
             xSemaphoreGive(mutexPlayingFile);
             volume.setVolume(1);
         } else {
@@ -120,11 +147,16 @@ uint32_t getPlayingFilePosition() {
 
 IRAM_ATTR void taskAudio(void *param) {
     while(1) {
-        if(playing) {
+        if(playing && a2dpSource.is_connected()) {
             if(xSemaphoreTake(mutexPlayingFile, portMAX_DELAY) == pdTRUE) {
-                copySongToPipeline.copy();
+                int bytesRead = copySongToPipeline.copy();
                 
                 xSemaphoreGive(mutexPlayingFile);
+
+                if(bytesRead == 0) {
+                    Serial.println("finished song.");
+                    playing = false;
+                }
             }
         }
 
